@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Generated notebook outputs (retain the supplied consolidated workbook)
+notebooks/results/
+results/*.csv
+results/*.png
+results/*.zip
