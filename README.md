@@ -1,85 +1,84 @@
 # Code Smell-Based Uncertainty Prediction for Sustainable Software Evolution
 
-This repository contains the data, analysis notebook, and model-comparison results for a study of **code-smell uncertainty across software releases**. The experiments use Shannon entropy to quantify the distribution of five code-smell types and apply regression models to estimate entropy in subsequent releases.
+This repository contains the research notebook for forecasting Shannon entropy associated with code smells across releases of three open-source Java projects: **ArgoUML, Ant, and Cassandra**. It compares 13 regression-model presets and evaluates predictions using regression metrics and statistical tests.
 
-## Projects and data
+## Projects and code-smell categories
 
-The supplied datasets cover three open-source Java projects:
+The experiments cover 31 releases in total:
 
-- **ArgoUML:** 13 releases
-- **Ant:** 10 releases
-- **Cassandra:** 8 releases
+| Project | Releases |
+|---|---:|
+| ArgoUML | 13 |
+| Ant | 10 |
+| Cassandra | 8 |
 
-Five code-smell categories are analysed: Complex Class, Class Data Should be Private, God Class, Long Method, and Spaghetti Code. The Excel workbooks retain their original sheets and include the release-level data used for the analysis.
+Five code-smell categories are considered: Complex Class, Class Data Should be Private, God Class, Long Method, and Spaghetti Code.
 
-> Data note: the Ant and ArgoUML source workbooks each contain combined long-format rows for all three projects. The notebook selects the matching project's rows from each workbook. The Cassandra workbook's `Long format` sheet contains total-entropy rows only; the notebook reads its `Sheet2` table to load the five smell-specific entropy series and recomputes total entropy as their sum. Count values are not required for this Cassandra input.
-
-## Repository structure
+## Repository contents
 
 ```text
 .
-├── data/
-│   ├── Ant.xlsx
-│   ├── ArgoUML.xlsx
-│   ├── Cassandra.xlsx
-│   └── README.md
-├── notebooks/
-│   └── Entropy_Prediction_13_Models.ipynb
-├── results/
-│   └── results_with_and_without_tuning.xlsx
+├── README.md
 ├── requirements.txt
-└── README.md
+├── .gitignore
+├── data/
+│   └── README.md
+└── notebooks/
+    └── Entropy_Prediction_13_Models.ipynb
 ```
+
+The Excel dataset workbooks and the precomputed results workbook were supplied for this project but have **not yet been added to this GitHub repository**.
+
+## Input data format
+
+The notebook reads an Excel workbook containing a `Long format` sheet with these columns:
+
+`Project, Version, Version order, Code smell, Count, Shannon entropy`
+
+The supplied `Ant.xlsx` and `ArgoUML.xlsx` workbooks contain identical, complete `Long format` tables for all three projects (186 rows: five smell categories plus one Total row per release). Either workbook can be used as the notebook's input. Put one of them in the repository's `data/` directory.
+
+The separate `Cassandra.xlsx` workbook is supplementary: its `Long format` sheet contains Cassandra's eight Total rows, while `Sheet2` contains the five smell-specific entropy values. The complete Cassandra smell-wise records are already present in the combined long-format table in `Ant.xlsx` and `ArgoUML.xlsx`.
 
 ## Analysis workflow
 
-The notebook includes three main parts:
+Open `notebooks/Entropy_Prediction_13_Models.ipynb` and run its cells from top to bottom.
 
-1. **Aggregated entropy forecasting:** predicts release-wise total Shannon entropy.
-2. **Code-smell-wise entropy forecasting:** predicts the entropy associated with each of the five smell categories.
-3. **Hyperparameter tuning and comparison:** compares model presets with Grid Search, Random Search, and Bayesian Optimisation.
+1. **Part 1 – Aggregated entropy forecasting:** forecasts the total Shannon entropy for the next release.
+2. **Part 2 – Code-smell-wise entropy forecasting:** forecasts entropy for each of the five smell categories.
+3. **Part 3 – Hyperparameter tuning:** compares the MATLAB-style preset configurations with Grid Search, Random Search, and Bayesian optimisation.
 
-The 13 regression models are implemented using scikit-learn and cover Support Vector Regression (SVM/SVR), Gaussian Process Regression (GPR), and Artificial Neural Networks (ANN/MLP). The notebook reports R², RMSE, MSE, and MAE and includes KS, Chi-square, and Anderson–Darling statistical tests at α = 0.025. Consult the notebook for model configurations, cross-validation settings, and implementation details.
+The 13 model configurations are:
 
-## How to run
+- **SVM:** Linear, Quadratic, Medium Gaussian.
+- **GPR:** Rational Quadratic, Squared Exponential, Matérn 5/2, Exponential.
+- **ANN:** Narrow, Medium, Wide, Bilayer, Trilayer, Optimizable.
 
-### Google Colab
+Evaluation includes R², RMSE, MSE, and MAE. Statistical validation uses two-sample Kolmogorov–Smirnov, Chi-square homogeneity, and Anderson–Darling tests with significance level α = 0.025. The notebook uses a fixed random seed of 42.
 
-1. Open `notebooks/Entropy_Prediction_13_Models.ipynb` in Google Colab.
-2. Make the repository's `data/` folder available to the notebook (for example, clone the repository in Colab).
-3. Run all cells from top to bottom. The setup cell installs the required Python packages.
+## Running the notebook
 
-### Local Jupyter
-
-From the repository root:
+Install the dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
+
+Place either `Ant.xlsx` or `ArgoUML.xlsx` in `data/`, then open Jupyter from the repository root:
+
+```bash
 jupyter notebook
 ```
 
-Open `notebooks/Entropy_Prediction_13_Models.ipynb` and run all cells. Keep the `data/` directory in the repository structure.
+The notebook automatically searches for `data/Ant.xlsx`, `data/ArgoUML.xlsx`, their root-directory equivalents, or `Table.xlsx`. It saves generated result tables and figures in the `results/` directory. The notebook can also run in Google Colab after the repository and its data workbook are made available in the Colab runtime.
 
-Generated CSV files, figures, and the consolidated Excel workbook are saved in the repository's `results/` directory.
+## Results
 
-## Existing results workbook
+The supplied workbook `results_with_and_without_tuning.xlsx` contains precomputed comparisons for the nine result categories/sheets documented in `data/README.md` and the notebook. This workbook is not yet committed to the repository; the notebook can regenerate results when run with the input data.
 
-`results/results_with_and_without_tuning.xlsx` contains nine sheets:
+## Reproducibility
 
-- `P1 without tuning`, `P2 without tuning`, and `P2 smell without tuning`
-- `P1 with tuning`, `P2 with tuning`, and `P2 smell with tuning`
-- `P1 tuned vs untuned` and `P2 tuned vs untuned`
-- `Technique comparison`
-
-These sheets contain the supplied precomputed comparisons. Re-running the notebook regenerates the results from the datasets and code.
-
-## Reproducibility notes
-
-- The notebook sets a fixed random seed (`42`) for stochastic model operations.
-- The significance level for the implemented statistical tests is `0.025`.
-- Hyperparameter tuning can be computationally intensive. Set `TUNE_FAST = True` in the tuning section for a reduced-budget run intended for quick checking; use the default setting for the full configured search.
-- Results may vary slightly across library versions or execution environments.
+Model settings, lag configuration, cross-validation, tuning search spaces, and result-generation code are documented in the notebook. Because package versions and hardware can affect numerical optimisation, small differences may occur across environments.
 
 ## Scope
 
-This repository provides research code and accompanying data/results for the experiments described above. It is not a production software-quality assessment tool. Please cite the associated research work when reusing these materials; add the final citation details here once publication metadata is available.
+This repository accompanies research on uncertainty prediction through code-smell entropy across software releases. Please cite the associated research work when reusing the code or data; publication details can be added here when available.
